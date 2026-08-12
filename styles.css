@@ -117,7 +117,14 @@ button:disabled { opacity: .52; cursor: not-allowed; }
 .permission-details { margin-top: 18px; padding-top: 15px; border-top: 1px solid var(--border); color: var(--muted); font-size: .78rem; }
 .permission-details summary, .data-panel summary { cursor: pointer; color: var(--text-soft); font-weight: 700; }
 .details-body { margin-top: 12px; line-height: 1.55; }
+.details-body p { margin: 0 0 10px; }
 .details-body p:last-child { margin-bottom: 0; }
+.details-body a { color: var(--text-soft); }
+.details-body code { padding: 1px 5px; border-radius: 4px; background: var(--surface-2); font-size: .95em; }
+.steps-list { margin: 0 0 12px; padding-left: 20px; display: grid; gap: 8px; }
+.steps-list li { padding-left: 4px; }
+.input-hint { display: block; margin-top: 6px; font-size: .72rem; color: var(--muted); }
+.input-hint a { color: var(--text-soft); text-decoration: underline; }
 
 .identity { display: flex; gap: 9px; align-items: center; padding-left: 12px; border-left: 1px solid var(--border); }
 .identity img { border-radius: 50%; border: 1px solid var(--border); background: var(--surface-2); }
