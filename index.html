@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://avatars.githubusercontent.com; connect-src https://api.github.com; base-uri 'none'; form-action 'self'; object-src 'none'; upgrade-insecure-requests">
+  <meta name="color-scheme" content="dark light">
+  <title>Copilot Credit Dashboard</title>
+  <meta name="description" content="A private, static GitHub Pages dashboard for tracking GitHub Copilot AI credit usage against a monthly planning target.">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="22" height="22"><path d="M7.1 5.6A5.8 5.8 0 0 1 12 3a5.8 5.8 0 0 1 4.9 2.6A4.2 4.2 0 0 1 20 9.7v3.8a4 4 0 0 1-3.2 3.9A5.8 5.8 0 0 1 12 20a5.8 5.8 0 0 1-4.8-2.6A4 4 0 0 1 4 13.5V9.7a4.2 4.2 0 0 1 3.1-4.1Zm1.4 2.2A2.3 2.3 0 0 0 6 10v3.2c0 1 .7 1.9 1.7 2.1l.8.2.4.7A3.7 3.7 0 0 0 12 18a3.7 3.7 0 0 0 3.1-1.8l.4-.7.8-.2a2.1 2.1 0 0 0 1.7-2.1V10a2.3 2.3 0 0 0-2.5-2.2l-1 .1-.4-.9A3.6 3.6 0 0 0 12 5a3.6 3.6 0 0 0-2.1 2l-.4.9-1-.1Z"/></svg>
+      </span>
+      <div>
+        <strong>Copilot Credit Dashboard</strong>
+        <span>AI credit pacing & forecast</span>
+      </div>
+    </div>
+
+    <div class="top-actions">
+      <button id="themeButton" class="icon-button" type="button" aria-label="Switch theme" title="Switch theme">Theme</button>
+      <div id="identity" class="identity hidden" aria-live="polite">
+        <img id="avatar" alt="" width="34" height="34">
+        <div>
+          <strong id="loginName"></strong>
+          <button id="disconnectButton" class="link-button" type="button">Disconnect</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="page-shell">
+    <section id="connectPanel" class="landing-grid">
+      <div class="landing-copy">
+        <p class="eyebrow">Private by design</p>
+        <h1>Know whether your Copilot usage is on track <span>before the month ends.</span></h1>
+        <p class="lead">Connect directly to GitHub, set a monthly planning target, and see burn rate, forecast range, model mix and the days most likely to push you over.</p>
+
+        <div class="benefit-grid" aria-label="Dashboard benefits">
+          <div><strong>No backend</strong><span>Your token never leaves the browser except in requests to GitHub.</span></div>
+          <div><strong>Explainable forecast</strong><span>Uses completed-day recent pace and shows a range when behaviour is volatile.</span></div>
+          <div><strong>Zero dependencies</strong><span>Plain HTML, CSS and JavaScript; deploy directly to GitHub Pages.</span></div>
+        </div>
+      </div>
+
+      <aside class="panel connect-card">
+        <div class="connect-heading">
+          <div>
+            <p class="eyebrow">Connect</p>
+            <h2>GitHub billing data</h2>
+          </div>
+          <span class="security-chip">Memory-only token</span>
+        </div>
+        <p class="muted">Use a fine-grained personal access token. It is held only in JavaScript memory and is cleared by a reload, navigation or disconnect.</p>
+        <form id="connectForm" class="connect-form">
+          <label>
+            Personal access token
+            <div class="token-row">
+              <input id="tokenInput" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…" required>
+              <button id="toggleTokenButton" class="secondary compact-button" type="button" aria-label="Show token">Show</button>
+            </div>
+          </label>
+          <button class="primary wide" type="submit">Connect to GitHub</button>
+          <button id="demoButton" class="secondary wide" type="button">Explore with demo data</button>
+        </form>
+        <div id="connectMessage" class="message hidden" role="status" aria-live="polite"></div>
+        <details class="permission-details">
+          <summary>Which permissions do I need?</summary>
+          <div class="details-body">
+            <p><strong>Personal plan:</strong> account permission <em>Plan: Read-only</em>.</p>
+            <p><strong>Organisation-billed Copilot:</strong> connect first, then switch to Organisation. The token must be authorised for that organisation and have appropriate billing/administration read access.</p>
+            <p>Use the smallest permissions possible and a short expiry.</p>
+          </div>
+        </details>
+      </aside>
+    </section>
+
+    <section id="dashboard" class="hidden">
+      <section class="dashboard-heading">
+        <div>
+          <div class="heading-line">
+            <p class="eyebrow">Usage overview</p>
+            <span id="demoBadge" class="demo-badge hidden">Demo data</span>
+          </div>
+          <h1 id="dashboardTitle">Copilot AI credits</h1>
+          <p id="lastUpdated" class="muted dashboard-subtitle">Connect to load usage.</p>
+        </div>
+        <div class="heading-actions">
+          <button id="exportButton" class="secondary" type="button" disabled>Export CSV</button>
+          <button id="refreshButton" class="primary" type="button">Refresh usage</button>
+        </div>
+      </section>
+
+      <section class="panel controls-panel" aria-label="Dashboard controls">
+        <div class="controls-grid">
+          <label>
+            Billing source
+            <select id="scopeSelect">
+              <option value="personal">Personal account</option>
+              <option value="organization">Organisation</option>
+            </select>
+          </label>
+          <label id="orgField" class="hidden">
+            Organisation slug
+            <input id="orgInput" type="text" autocomplete="off" spellcheck="false" placeholder="my-organisation">
+          </label>
+          <label>
+            Month
+            <input id="monthInput" type="month">
+          </label>
+          <label>
+            Monthly budget target
+            <div class="input-suffix">
+              <input id="budgetInput" type="number" min="0" step="1" value="1500" inputmode="decimal">
+              <span>credits</span>
+            </div>
+          </label>
+          <label id="presetField">
+            Quick target
+            <select id="presetSelect">
+              <option value="custom">Custom</option>
+              <option value="1500">Copilot Pro · 1,500</option>
+              <option value="7000">Copilot Pro+ · 7,000</option>
+              <option value="20000">Copilot Max · 20,000</option>
+            </select>
+          </label>
+        </div>
+        <div class="control-foot">
+          <span id="dirtyIndicator" class="fine-print">Target changes recalculate instantly. Source or month changes require refresh.</span>
+          <span class="fine-print">Planning targets are local only and do not change GitHub billing controls.</span>
+        </div>
+      </section>
+
+      <div id="message" class="message hidden" role="status" aria-live="polite"></div>
+
+      <section id="summarySection" aria-label="Usage summary">
+        <div class="hero-grid">
+          <article class="metric-card hero-card">
+            <div class="metric-heading">
+              <div><span>Credits used</span><span id="usagePeriod" class="chip"></span></div>
+              <span id="budgetStatusChip" class="status-chip neutral">No target</span>
+            </div>
+            <div class="hero-value-row">
+              <strong id="creditsUsed" class="hero-number">—</strong>
+              <span id="creditsCost" class="metric-subtext">—</span>
+            </div>
+            <div class="progress-wrap">
+              <div class="progress-track" aria-hidden="true">
+                <div id="budgetProgress" class="progress-fill"></div>
+                <div id="calendarMarker" class="calendar-marker" title="Calendar pace"></div>
+              </div>
+              <div class="split-line"><span id="budgetUsedText">—</span><span id="budgetRemainingText">—</span></div>
+            </div>
+          </article>
+
+          <article class="metric-card">
+            <div class="metric-label-row"><span>Month-end forecast</span><span id="forecastConfidence" class="chip">—</span></div>
+            <strong id="forecastCredits" class="metric-number">—</strong>
+            <span id="forecastRange" class="metric-subtext">—</span>
+            <span id="forecastDelta" class="metric-footnote">—</span>
+          </article>
+
+          <article class="metric-card">
+            <span>Current pace</span>
+            <strong id="paceStatus" class="metric-number">—</strong>
+            <span id="paceDetail" class="metric-subtext">—</span>
+          </article>
+
+          <article class="metric-card">
+            <span>Safe daily pace</span>
+            <strong id="dailyHeadroom" class="metric-number">—</strong>
+            <span id="dailyHeadroomDetail" class="metric-subtext">—</span>
+          </article>
+        </div>
+
+        <div class="secondary-grid">
+          <article class="metric-card compact"><span>Today so far</span><strong id="todayUsage">—</strong><small>AI credits</small></article>
+          <article class="metric-card compact"><span>7-day average</span><strong id="sevenDayAvg">—</strong><small>completed days</small></article>
+          <article class="metric-card compact"><span>Peak day</span><strong id="peakDay">—</strong><small id="peakDayDate">—</small></article>
+          <article class="metric-card compact"><span>Net billed</span><strong id="netBilled">—</strong><small id="discountText">after API-reported discounts</small></article>
+        </div>
+      </section>
+
+      <section class="content-grid primary-content">
+        <article class="panel chart-panel">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Trend</p>
+              <h2>Credit burn</h2>
+              <p id="chartSubtitle" class="section-subtitle">Daily usage versus average daily target.</p>
+            </div>
+            <div class="segmented" role="group" aria-label="Chart view">
+              <button id="dailyViewButton" class="segment active" type="button" aria-pressed="true">Daily</button>
+              <button id="cumulativeViewButton" class="segment" type="button" aria-pressed="false">Cumulative</button>
+            </div>
+          </div>
+          <div id="dailyChart" class="chart-wrap" aria-live="polite"></div>
+        </article>
+
+        <article class="panel model-panel">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Mix</p>
+              <h2>Usage by model</h2>
+              <p class="section-subtitle">Share of gross AI credits consumed.</p>
+            </div>
+          </div>
+          <div id="modelBreakdown" class="breakdown-list"></div>
+        </article>
+      </section>
+
+      <section class="content-grid">
+        <article class="panel insights-panel">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Interpretation</p>
+              <h2>What you should know</h2>
+            </div>
+          </div>
+          <div id="insightsList" class="insights-list"></div>
+        </article>
+
+        <article class="panel">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Detail</p>
+              <h2>Usage by product, SKU & model</h2>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Product</th><th>SKU</th><th>Model</th><th>Credits</th><th>Gross</th><th>Net billed</th></tr></thead>
+              <tbody id="skuTableBody"></tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+
+      <details class="panel data-panel">
+        <summary>Data source, privacy & limitations</summary>
+        <div class="data-grid">
+          <div>
+            <strong>Privacy</strong>
+            <p>The GitHub token lives only in JavaScript memory. It is never written to local or session storage. Dashboard preferences contain no token.</p>
+          </div>
+          <div>
+            <strong>API scope</strong>
+            <p>Personal mode only includes AI-credit usage billed directly to your personal account. Organisation-paid usage requires an authorised organisation billing token.</p>
+          </div>
+          <div>
+            <strong>Forecast</strong>
+            <p>The base forecast uses up to seven completed days. The displayed range compares recent 3-day, 7-day and month-to-date rates. It is directional, not a billing guarantee.</p>
+          </div>
+          <div>
+            <strong>Request footprint</strong>
+            <p id="apiMetadata">No data loaded yet.</p>
+          </div>
+        </div>
+      </details>
+    </section>
+  </main>
+
+  <footer>
+    <span>Static GitHub Pages app · no backend · no runtime dependencies</span>
+    <div><a href="https://docs.github.com/en/rest/billing/usage" target="_blank" rel="noreferrer">GitHub billing API</a><span aria-hidden="true"> · </span><a href="SECURITY.md">Security notes</a></div>
+  </footer>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
